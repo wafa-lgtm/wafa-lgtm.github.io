@@ -1,10 +1,10 @@
 /* Offline support. Core files are pre-cached; everything else (fonts, Python runtime) is cached the first time it is used.
    Strategy: serve from cache instantly, refresh the cache in the background (stale-while-revalidate). */
-const VERSION = 'csa-v3';
+const VERSION = 'csa-v4';
 const CORE = [
   './', 'index.html', 'manifest.webmanifest', 'css/style.css', 'js/icons.js',
-  'assets/fonts/geist-latin-wght-normal.woff2', 'assets/fonts/geist-mono-latin-wght-normal.woff2',
-  'js/data/content.js', 'js/data/extras.js', 'js/core.js', 'js/tools.js', 'js/terminal.js',
+  'assets/fonts/gabarito-latin-wght-normal.woff2', 'assets/fonts/figtree-latin-wght-normal.woff2', 'assets/fonts/atkinson-hyperlegible-mono-latin-wght-normal.woff2',
+  'js/data/content.js', 'js/data/extras.js', 'js/core.js', 'js/art.js', 'js/tools.js', 'js/terminal.js',
   'js/playground.js', 'js/games.js', 'js/pages.js', 'js/app.js',
   'assets/icons/icon.svg', 'assets/icons/icon-192.png',
 ];

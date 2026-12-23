@@ -10,7 +10,7 @@
   CSA.icon = (name, cls) => {
     let inner = ICONS[name];
     if (!inner) { console.error('[CSA] missing icon: ' + name); inner = ICONS.circle || ''; }
-    return `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+    return `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
   };
   const I = CSA.icon;
   const paintIcons = (root) => {
@@ -76,8 +76,11 @@
   let state = Object.assign({}, defaults, store.get('state', {}));
   CSA.state = () => state;
   CSA.save = () => store.set('state', state);
-  CSA.settings = Object.assign({ theme: 'dark', accentName: 'blue', font: 'default', size: 16, motion: 'auto', sound: false }, store.get('settings', {}));
-  if (!['dark', 'dim', 'light', 'paper', 'contrast'].includes(CSA.settings.theme)) CSA.settings.theme = 'dark'; // migrate older saves
+  CSA.settings = Object.assign({ theme: 'light', accentName: 'pine', font: 'default', size: 16, motion: 'auto', sound: false }, store.get('settings', {}));
+  // Saves from an older design start on the new default look once; other settings are kept.
+  if (CSA.settings.look !== 5) { if (CSA.settings.theme !== 'contrast') CSA.settings.theme = 'light'; CSA.settings.accentName = 'pine'; CSA.settings.look = 5; }
+  if (!['light', 'dark', 'paper', 'contrast'].includes(CSA.settings.theme)) CSA.settings.theme = 'light';
+  if (!['pine', 'harbour', 'plum', 'clay', 'graphite'].includes(CSA.settings.accentName)) CSA.settings.accentName = 'pine';
   if (!['default', 'readable', 'system', 'mono'].includes(CSA.settings.font)) CSA.settings.font = 'default';
   delete CSA.settings.accent;
   CSA.saveSettings = () => store.set('settings', CSA.settings);

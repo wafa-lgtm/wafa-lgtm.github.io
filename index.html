@@ -1,26 +1,25 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light" data-accent="pine">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Teach Me Cybersecurity — Interactive Academy for Beginners</title>
   <meta name="description" content="Learn cybersecurity from zero: interactive lessons, quizzes, flashcards, games, a Linux terminal simulator and a code playground. Educational use only.">
-  <meta name="theme-color" content="#0c0c0e">
+  <meta name="theme-color" content="#173a30">
   <meta property="og:title" content="Teach Me Cybersecurity">
   <meta property="og:description" content="An interactive cybersecurity academy for beginners: 19 modules, labs, games and certification guidance.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="preload" href="assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/gabarito-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script>
     // Apply saved theme before first paint (no flash).
     try {
       var s = JSON.parse(localStorage.getItem('csa:settings') || '{}'), h = document.documentElement;
-      // Older saves may hold a theme that no longer exists.
-      var t = { dark: 1, dim: 1, light: 1, paper: 1, contrast: 1 }[s.theme] ? s.theme : 'dark';
-      h.setAttribute('data-theme', t);
-      if (s.accentName) h.setAttribute('data-accent', s.accentName);
+      // Saves from an older design start on the new default look (see js/core.js).
+      if (s.look === 5 || s.theme === 'contrast') h.setAttribute('data-theme', s.theme);
+      if (s.look === 5 && s.accentName) h.setAttribute('data-accent', s.accentName);
       if (s.font) h.setAttribute('data-font', s.font);
       if (s.size) h.style.fontSize = s.size + 'px';
       if (s.motion === 'reduce') h.setAttribute('data-motion', 'reduce');
@@ -33,8 +32,8 @@
   <div class="app">
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
       <a class="brand" href="#/">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 1h14a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4Zm7 5a3.6 3.6 0 0 0-1.7 6.77L9.2 18h5.6l-1.1-5.23A3.6 3.6 0 0 0 12 6Z"/></svg>
-        <span>Teach Me Cybersecurity</span>
+        <svg viewBox="0 0 40 40" aria-hidden="true"><path fill="#e3b04b" fill-rule="evenodd" d="M20 1l16.5 9.5v19L20 39 3.5 29.500v-19zM20 10a6.500 6.500 0 0 0-3.200 12.200L15 31h10l-1.800-8.800A6.500 6.500 0 0 0 20 10z"/></svg>
+        <span>Teach Me<br>Cybersecurity</span>
       </a>
       <nav class="nav" id="nav">
         <div class="nav-sep">Learn</div>
@@ -92,6 +91,7 @@
   <script src="js/data/content.js"></script>
   <script src="js/data/extras.js"></script>
   <script src="js/core.js"></script>
+  <script src="js/art.js"></script>
   <script src="js/tools.js"></script>
   <script src="js/terminal.js"></script>
   <script src="js/playground.js"></script>

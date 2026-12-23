@@ -23,36 +23,48 @@
   // Every list in the app uses the same row: title and description on the left, status on the right.
   const listRow = (href, title, desc, meta, ext) => `<${href ? `a href="${esc(href)}"${ext ? ' target="_blank" rel="noopener noreferrer"' : ''}` : 'div'} class="list-row"><span class="lr-main"><b>${title}</b>${desc ? `<span>${desc}</span>` : ''}</span><span class="lr-meta">${meta || ''}${ext ? I('arrow-up-right') : ''}</span></${href ? 'a' : 'div'}>`;
 
+  // Six course parts. The order also decides each part's colour and key shape (js/art.js).
   const PARTS = [
-    ['Foundations', 'Core ideas, ethics and who does what in security', ['start', 'foundations', 'hats']],
-    ['Linux and networks', 'Install Linux, use the command line, understand how data travels', ['linux-setup', 'linux-cli', 'networking', 'protocols']],
-    ['Cryptography and identity', 'Encryption, hashing, passwords and sign-in', ['crypto', 'passwords']],
-    ['How attacks work', 'Attack stages, social engineering and web vulnerabilities', ['attacks', 'social', 'web']],
-    ['Defence and hardening', 'Protect networks, applications, websites and databases', ['defense', 'secure-network', 'secure-apps', 'secure-db']],
-    ['Practice and career', 'Build a lab, complete projects, plan certifications', ['ethical-hacking', 'projects', 'careers']],
-  ].map(([title, desc, ids]) => ({ title, desc, modules: ids.map((id) => CSA.moduleById(id)).filter(Boolean) }));
+    ['Foundations', 'Core ideas, ethics and who does what in security', 'shield', ['start', 'foundations', 'hats']],
+    ['Linux and networks', 'Install Linux, use the command line, see how data travels', 'network', ['linux-setup', 'linux-cli', 'networking', 'protocols']],
+    ['Cryptography and identity', 'Encryption, hashing, passwords and sign-in', 'key-round', ['crypto', 'passwords']],
+    ['How attacks work', 'Attack stages, social engineering and web vulnerabilities', 'crosshair', ['attacks', 'social', 'web']],
+    ['Defence and hardening', 'Protect networks, applications, websites and databases', 'shield-check', ['defense', 'secure-network', 'secure-apps', 'secure-db']],
+    ['Practice and career', 'Build a lab, complete projects, plan certifications', 'flask-conical', ['ethical-hacking', 'projects', 'careers']],
+  ].map(([title, desc, icon, ids]) => ({ title, desc, icon, modules: ids.map((id) => CSA.moduleById(id)).filter(Boolean) }));
+  const partOf = (m) => Math.max(0, PARTS.findIndex((p) => p.modules.includes(m)));
+  CSA.partOf = partOf;
+  const lockFor = (m, fresh) => { const st = CSA.state(); return CSA.lockArt({ icon: m.icon, part: partOf(m), done: m.lessons.map((l) => !!st.completed[key(m.id, l.id)]), fresh }); };
+  const pinsLine = (m) => { const p = modProgress(m); return p.pct === 100 ? 'Every pin is set. This lock is open.' : p.done ? `${p.done} of ${p.total} pins set. Each lesson sets one more.` : `${p.total} lessons, ${p.total} pins. Finish them all to open the lock.`; };
 
-  // ---------- HOME: the next step, then a short overview ----------
+  // ---------- HOME: the lock you are working on, two things for today, and your keys ----------
   CSA.pages = {};
   CSA.pages.home = function (main) {
     const st = CSA.state(); const nx = nextLesson(); const due = CSA.srs.due().length;
     const total = CSA.allLessons().length; const done = Object.keys(st.completed).length;
-    main.innerHTML = `${done ? pageHead(st.name ? `Welcome back, ${esc(st.name)}` : 'Welcome back') : pageHead('Learn cybersecurity from the ground up', 'Learn how attacks work, how to stop them, and how to practise legally. No security experience needed.')}
-      <section class="next" aria-label="Next step">
-        ${nx ? `<div><p class="label">${done ? 'Continue with' : 'Start with'}</p><h2>${esc(nx.l.title)}</h2><p class="muted">${esc(nx.m.title)}, ${nx.l.minutes} min</p></div><a class="btn btn-primary" href="#/l/${nx.m.id}/${nx.l.id}">${done ? 'Continue' : 'Start lesson'}</a>`
-          : '<div><p class="label">Course complete</p><h2>You finished every lesson</h2><p class="muted">Your certificate is ready.</p></div><a class="btn btn-primary" href="#/certs">Get certificate</a>'}
+    const game = (nx && CSA.GAMES.find((g) => g.module === nx.m.id)) || CSA.GAMES.find((g) => g.id === 'mix');
+    main.innerHTML = `<header class="page-head">${done ? `<h1>${st.name ? `Welcome back, ${esc(st.name)}` : 'Welcome back'}</h1>` : '<h1>Learn how locks get picked, then build better ones</h1><p>Cybersecurity from the ground up. No security experience needed.</p>'}</header>
+      <section class="hero" aria-label="Next lesson">
+        ${nx ? `<div class="hero-text"><p class="hero-kicker">${esc(nx.m.title)}, lesson ${nx.m.lessons.indexOf(nx.l) + 1} of ${nx.m.lessons.length}</p><h2>${esc(nx.l.title)}</h2>
+            <a class="btn btn-brass" href="#/l/${nx.m.id}/${nx.l.id}">${done ? 'Continue' : 'Start first lesson'}${I('arrow-right')}</a><p class="hero-note">${nx.l.minutes} minute read</p></div>
+          <figure class="hero-art">${lockFor(nx.m)}<figcaption>${pinsLine(nx.m)}</figcaption></figure>`
+          : `<div class="hero-text"><p class="hero-kicker">Course complete</p><h2>You opened every lock</h2><a class="btn btn-brass" href="#/certs">Get your certificate${I('arrow-right')}</a></div><figure class="hero-art">${lockFor(C.modules[C.modules.length - 1])}</figure>`}
       </section>
-      ${due ? `<p class="due-line">${due} flashcard${due > 1 ? 's are' : ' is'} due. <a href="#/review">Review now</a></p>` : ''}
-      <div class="section-head"><h2>The course</h2><span class="muted small">${done ? `${done} of ${total} lessons done` : `${C.modules.length} modules, ${total} lessons`}</span></div>
-      <div class="list">${PARTS.map((p, i) => { const d = p.modules.reduce((a, m) => a + modProgress(m).done, 0); const t = p.modules.reduce((a, m) => a + m.lessons.length, 0);
-        return listRow('#/learn?part=' + (i + 1), p.title, p.desc, d === t ? `${I('check')}Done` : d ? `${d} of ${t}` : `${t} lessons`); }).join('')}</div>`;
+      <section class="today"><h2>Also for today</h2><div class="duo">
+        <a class="tile" href="#/review">${CSA.sceneArt('cards')}<span><b>${due ? `Review ${due} flashcard${due > 1 ? 's' : ''}` : 'Your review deck'}</b><small>${due ? 'They come back just before you would forget them.' : 'Nothing is due. Finish a lesson to add its cards.'}</small></span></a>
+        <a class="tile" href="#/game/${game.id}">${CSA.sceneArt(game.id)}<span><b>Play ${esc(game.name)}</b><small>${esc(game.desc)}</small></span></a>
+      </div></section>
+      <section><div class="section-head"><h2>Your keys</h2><span class="muted">${done ? `${done} of ${total} lessons done` : `${total} lessons in six parts`}</span></div>
+      <div class="rack rack-6">${PARTS.map((p, i) => { const d = p.modules.reduce((a, m) => a + modProgress(m).done, 0); const t = p.modules.reduce((a, m) => a + m.lessons.length, 0);
+        return `<a class="hook" href="#/learn?part=${i + 1}">${CSA.keyArt({ icon: p.icon, part: i, cuts: Math.floor((d / t) * 5), total: 5 })}<b>${p.title}</b><small>${d === t ? `${I('check')}Done` : d ? `${d} of ${t}` : `${t} lessons`}</small></a>`; }).join('')}</div></section>`;
   };
 
-  // ---------- LEARNING PATH: every module in order ----------
+  // ---------- LEARNING PATH: a key rack, one row of hooks per part ----------
   CSA.pages.learn = function (main) {
-    main.innerHTML = pageHead('Learning path', 'Take the modules in order. Each one builds on the last.')
-      + PARTS.map((p, i) => `<section class="part" id="part-${i + 1}"><h2>${p.title}</h2><div class="list">${p.modules.map((m) => { const g = modProgress(m);
-        return `<a class="list-row numbered" href="#/m/${m.id}"><span class="lr-num">${C.modules.indexOf(m) + 1}</span><span class="lr-main"><b>${esc(m.title)}</b><span class="clamp">${esc(m.summary)}</span></span><span class="lr-meta">${g.pct === 100 ? `${I('check')}Done` : g.done ? `${g.done} of ${g.total}` : `${g.total} lessons`}</span></a>`; }).join('')}</div></section>`).join('');
+    const nx = nextLesson();
+    main.innerHTML = pageHead('Learning path', 'Every module is a key. Each lesson you finish cuts one tooth. Take them in order: each one builds on the last.')
+      + PARTS.map((p, i) => `<section class="part" id="part-${i + 1}"><h2>${p.title}</h2><p class="part-desc">${p.desc}</p><div class="rack">${p.modules.map((m) => { const g = modProgress(m);
+        return `<a class="hook${nx && nx.m === m ? ' now' : ''}" href="#/m/${m.id}">${CSA.keyArt({ icon: m.icon, part: i, cuts: g.done, total: g.total })}<b>${C.modules.indexOf(m) + 1}. ${esc(m.title)}</b><small>${g.pct === 100 ? `${I('check')}Done` : g.done ? `${g.done} of ${g.total} lessons` : `${g.total} lessons`}</small></a>`; }).join('')}</div></section>`).join('');
     const want = (location.hash.match(/part=(\d)/) || [])[1];
     if (want) requestAnimationFrame(() => { const el = $('#part-' + want, main); if (el) el.scrollIntoView(); });
   };
@@ -63,10 +75,10 @@
     const st = CSA.state(); const p = modProgress(m); const idx = C.modules.indexOf(m);
     const nx = m.lessons.find((l) => !st.completed[key(m.id, l.id)]);
     main.innerHTML = `<nav class="crumbs" aria-label="Breadcrumb"><a href="#/learn">Learning path</a><span>Module ${idx + 1}</span></nav>
-      <header class="page-head"><h1>${esc(m.title)}</h1><p>${esc(m.summary)}</p>
-        <p class="meta-line">${esc(m.level)}, ${minutes(m)} min, ${p.done ? `${p.done} of ${p.total} lessons done` : `${p.total} lessons`}</p></header>
-      ${nx ? `<a class="btn btn-primary" href="#/l/${m.id}/${nx.id}">${p.done ? 'Continue module' : 'Start module'}</a>` : ''}
-      <div class="list module-lessons">${m.lessons.map((l, i) => `<a class="list-row numbered" href="#/l/${m.id}/${l.id}"><span class="lr-num">${st.completed[key(m.id, l.id)] ? I('check', 'ok') : i + 1}</span><span class="lr-main"><b>${esc(l.title)}</b></span><span class="lr-meta">${l.minutes} min</span></a>`).join('')}</div>
+      <section class="hero"><div class="hero-text"><h1>${esc(m.title)}</h1><p class="hero-sum">${esc(m.summary)}</p>
+        ${nx ? `<a class="btn btn-brass" href="#/l/${m.id}/${nx.id}">${p.done ? 'Continue module' : 'Start module'}${I('arrow-right')}</a>` : ''}<p class="hero-note">${esc(m.level)}, about ${minutes(m)} minutes</p></div>
+        <figure class="hero-art">${lockFor(m)}<figcaption>${pinsLine(m)}</figcaption></figure></section>
+      <div class="list module-lessons">${m.lessons.map((l, i) => `<a class="list-row numbered" href="#/l/${m.id}/${l.id}"><span class="lr-num${st.completed[key(m.id, l.id)] ? ' done' : nx === l ? ' now' : ''}" style="--c:${CSA.TINTS[partOf(m)]}">${st.completed[key(m.id, l.id)] ? I('check') : i + 1}</span><span class="lr-main"><b>${esc(l.title)}</b></span><span class="lr-meta">${l.minutes} min</span></a>`).join('')}</div>
       <div class="prose">${m.intro}</div>
       <div class="lesson-nav">${idx > 0 ? `<a href="#/m/${C.modules[idx - 1].id}"><small>Previous module</small>${esc(C.modules[idx - 1].title)}</a>` : '<span></span>'}${idx < C.modules.length - 1 ? `<a class="to-next" href="#/m/${C.modules[idx + 1].id}"><small>Next module</small>${esc(C.modules[idx + 1].title)}</a>` : ''}</div>`;
   };
@@ -84,7 +96,7 @@
       <div class="lesson-layout"><article>
         <nav class="crumbs" aria-label="Breadcrumb"><a href="#/learn">Learning path</a><a href="#/m/${m.id}">${esc(m.title)}</a><span>Lesson ${li + 1} of ${m.lessons.length}</span></nav>
         <h1>${esc(l.title)}</h1>
-        <p class="meta-line">${l.minutes} min${done ? ', completed' : ''}<button class="link-btn" id="speak"><span>Listen</span></button></p>
+        <p class="meta-line">${l.minutes} min${done ? ', completed' : ''}<button class="link-btn" id="speak">${I('volume-2')}<span>Listen</span></button></p>
         <div class="prose" id="prose">${l.html}</div>
         <div class="complete-box" id="complete-box"></div>
         <div class="lesson-nav">${prev ? `<a href="#/l/${prev.m.id}/${prev.l.id}"><small>Previous</small>${esc(prev.l.title)}</a>` : '<span></span>'}${next ? `<a class="to-next" href="#/l/${next.m.id}/${next.l.id}"><small>Next</small>${esc(next.l.title)}</a>` : ''}</div>
@@ -97,12 +109,12 @@
     $$('#toc a', main).forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); const t = document.getElementById(a.dataset.to); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }));
     // completion
     const box = $('#complete-box', main);
-    const drawBox = () => {
-      const isDone = !!CSA.state().completed[key(m.id, l.id)];
+    const drawBox = (fresh) => {
+      const isDone = !!CSA.state().completed[key(m.id, l.id)]; const mp = modProgress(m);
       box.classList.toggle('is-done', isDone);
-      box.innerHTML = isDone
-        ? `<div><h3>${I('check', 'ok')}Lesson complete</h3><p class="muted">Its flashcards are in your review deck.</p></div>${next ? `<a class="btn btn-primary" href="#/l/${next.m.id}/${next.l.id}">Next lesson</a>` : '<a class="btn btn-primary" href="#/certs">Get certificate</a>'}`
-        : '<div><h3>Finished reading?</h3><p class="muted">Mark it complete to add its flashcards to your review deck.</p></div><button class="btn btn-primary" id="mark">Mark as complete</button>';
+      box.innerHTML = `<div class="hero-text">${isDone
+        ? `<h2>${mp.pct === 100 ? 'Lock open' : 'Pin set'}</h2><p>${mp.pct === 100 ? `You finished ${esc(m.title)}.` : `${mp.done} of ${mp.total} done in this module.`} The flashcards are in your review deck.</p>${next ? `<a class="btn btn-brass" href="#/l/${next.m.id}/${next.l.id}">Next lesson${I('arrow-right')}</a>` : '<a class="btn btn-brass" href="#/certs">Get certificate</a>'}`
+        : '<h2>Finished reading?</h2><p>Set this lesson\'s pin and add its flashcards to your review deck.</p><button class="btn btn-brass" id="mark">Mark as complete</button>'}</div><div class="hero-art">${lockFor(m, fresh)}</div>`;
       const mark = $('#mark', box);
       if (mark) mark.addEventListener('click', () => {
         const s = CSA.state(); s.completed[key(m.id, l.id)] = CSA.today();
@@ -110,7 +122,7 @@
         CSA.save(); CSA.addXP(25); CSA.beep('good');
         const mp = modProgress(m);
         if (mp.pct === 100) { CSA.addXP(100); CSA.toast(`Module complete: ${m.title}`, 'good'); }
-        drawBox(); CSA.emit('state');
+        drawBox(li); CSA.emit('state'); $('.btn', box).focus({ preventScroll: true });
       });
     };
     drawBox();
@@ -242,11 +254,11 @@
     main.innerHTML = pageHead('Certifications', 'A sensible order, the main exams and where to book them. Checked in December 2026: confirm prices and dates on the official sites.') + `
       <h2>Suggested order</h2>
       <ol class="road">
-        ${[['Finish this course', 'Complete every module and the Terminal missions.'],
-          ['Take free fundamentals courses', 'Cisco Introduction to Cybersecurity, Fortinet FCF, Microsoft Learn security paths, Google Cybersecurity (financial aid available).'],
-          ['Pass an entry-level exam', 'CompTIA Security+ (the one employers ask for most) or ISC2 CC. Cisco CCST and Microsoft SC-900 are good alternatives.'],
-          ['Get hands-on', 'TryHackMe, Hack The Box and PortSwigger labs, your own home lab, and CTF write-ups on GitHub.'],
-          ['Specialise', 'Blue team: CySA+, BTL1, SC-200. Red team: eJPT, then PNPT or PenTest+, then OSCP. Cloud: AWS or Azure security certifications.']].map(([t, d]) => `<li><b>${t}</b><span>${d}</span></li>`).join('')}
+        ${[['shield', 'Finish this course', 'Complete every module and the Terminal missions.'],
+          ['library', 'Take free fundamentals courses', 'Cisco Introduction to Cybersecurity, Fortinet FCF, Microsoft Learn security paths, Google Cybersecurity (financial aid available).'],
+          ['award', 'Pass an entry-level exam', 'CompTIA Security+ (the one employers ask for most) or ISC2 CC. Cisco CCST and Microsoft SC-900 are good alternatives.'],
+          ['flask-conical', 'Get hands-on', 'TryHackMe, Hack The Box and PortSwigger labs, your own home lab, and CTF write-ups on GitHub.'],
+          ['route', 'Specialise', 'Blue team: CySA+, BTL1, SC-200. Red team: eJPT, then PNPT or PenTest+, then OSCP. Cloud: AWS or Azure security certifications.']].map(([ic, t, d], i) => `<li>${CSA.cap(ic, i)}<div><b>${t}</b><span>${d}</span></div></li>`).join('')}
       </ol>
       <h2>Certifications and courses</h2>
       <div class="list">${E.certs.map((c) => listRow(c.url, esc(c.name), `${esc(c.org)}. ${esc(c.note)}`, `<span>${esc(c.level)}<br>${esc(c.cost)}</span>`, true)).join('')}</div>
@@ -273,30 +285,30 @@
   // ---------- RESOURCES ----------
   CSA.pages.resources = function (main) {
     main.innerHTML = pageHead('Free resources', 'Free places to keep learning and practising legally. Links open in a new tab.')
-      + CSA.extras.resources.map((g) => `<h2>${esc(g.cat)}</h2><div class="list">${g.items.map(([n, u, d]) => listRow(u, esc(n), esc(d), '', true)).join('')}</div>`).join('');
+      + CSA.extras.resources.map((g, i) => `<h2 class="cap-head">${CSA.cap(['book-open', 'flask-conical', 'app-window', 'library', 'toolbox', 'play', 'landmark', 'radio-tower'][i % 8], i)}${esc(g.cat)}</h2><div class="list">${g.items.map(([n, u, d]) => listRow(u, esc(n), esc(d), '', true)).join('')}</div>`).join('');
   };
 
   // ---------- SCIENCE ----------
   CSA.pages.science = function (main) {
     const items = [
-      ['Spaced repetition', 'Flashcards return at growing intervals (today, then 1, 3, 7 and 16 days), right before you would forget. Found on the Review page.'],
-      ['Active recall', 'Every lesson has quick checks. Retrieving an answer strengthens memory much more than re-reading.'],
-      ['Pretesting', '"Predict first" boxes ask you to guess before you learn. Even wrong guesses make the answer stick.'],
-      ['Feynman technique', 'Explaining a topic in simple words reveals what you don\'t understand yet. Try the "Teach it back" boxes.'],
-      ['Memory palace and mnemonics', 'Vivid images and silly sentences ("Please Do Not Throw Sausage Pizza Away") turn lists into stories.'],
-      ['Chunking', 'Big topics are split into small lessons, tables and groups of 3 to 5 items that fit your working memory.'],
-      ['Interleaving', 'The Daily Mix shuffles topics. Mixing feels harder, but builds stronger, more flexible knowledge.'],
-      ['Gamification', 'XP, levels, streaks and badges give small rewards that keep motivation high.'],
-      ['Stories and emotion', 'Real incidents (WannaCry, Mirai, the deepfake CFO call) attach facts to emotions, which the brain prioritises.'],
-      ['Learning by doing', 'The Lab Terminal, Playground and labs make you use knowledge: the deepest form of learning.'],
-      ['Rest and sleep', 'Memories consolidate during breaks and sleep. Short daily sessions beat one long weekend cram.'],
-      ['Habit streaks', 'A daily streak uses "don\'t break the chain" psychology. Ten minutes a day is enough to keep it.'],
+      ['calendar-days', 'Spaced repetition', 'Flashcards return at growing intervals (today, then 1, 3, 7 and 16 days), right before you would forget. Found on the Review page.'],
+      ['zap', 'Active recall', 'Every lesson has quick checks. Retrieving an answer strengthens memory much more than re-reading.'],
+      ['lightbulb', 'Pretesting', '"Predict first" boxes ask you to guess before you learn. Even wrong guesses make the answer stick.'],
+      ['presentation', 'Feynman technique', 'Explaining a topic in simple words reveals what you don\'t understand yet. Try the "Teach it back" boxes.'],
+      ['castle', 'Memory palace and mnemonics', 'Vivid images and silly sentences ("Please Do Not Throw Sausage Pizza Away") turn lists into stories.'],
+      ['layers', 'Chunking', 'Big topics are split into small lessons, tables and groups of 3 to 5 items that fit your working memory.'],
+      ['shuffle', 'Interleaving', 'The Daily Mix shuffles topics. Mixing feels harder, but builds stronger, more flexible knowledge.'],
+      ['trophy', 'Gamification', 'XP, levels, streaks and badges give small rewards that keep motivation high.'],
+      ['book-open', 'Stories and emotion', 'Real incidents (WannaCry, Mirai, the deepfake CFO call) attach facts to emotions, which the brain prioritises.'],
+      ['square-terminal', 'Learning by doing', 'The Lab Terminal, Playground and labs make you use knowledge: the deepest form of learning.'],
+      ['moon', 'Rest and sleep', 'Memories consolidate during breaks and sleep. Short daily sessions beat one long weekend cram.'],
+      ['flame', 'Habit streaks', 'A daily streak uses "don\'t break the chain" psychology. Ten minutes a day is enough to keep it.'],
     ];
     main.innerHTML = pageHead('How you\'ll remember', 'The learning techniques behind this course, and where you meet each one.') + `
       <h2>A 15-minute daily routine</h2>
-      <ol class="road"><li><b>5 minutes</b><span><a href="#/review">Review</a> the flashcards that are due.</span></li><li><b>8 minutes</b><span>Read one new lesson and answer every quick check.</span></li><li><b>2 minutes</b><span>Play one game, or the <a href="#/game/mix">Daily Mix</a>.</span></li></ol>
+      <ol class="road"><li>${CSA.cap('layers', 0)}<div><b>5 minutes</b><span><a href="#/review">Review</a> the flashcards that are due.</span></div></li><li>${CSA.cap('book-open', 1)}<div><b>8 minutes</b><span>Read one new lesson and answer every quick check.</span></div></li><li>${CSA.cap('gamepad-2', 3)}<div><b>2 minutes</b><span>Play one game, or the <a href="#/game/mix">Daily Mix</a>.</span></div></li></ol>
       <h2>The techniques</h2>
-      <div class="list">${items.map(([t, d]) => listRow('', t, d)).join('')}</div>`;
+      <div class="tech">${items.map(([ic, t, d], i) => `<div>${CSA.cap(ic, i)}<div><b>${t}</b><p>${d}</p></div></div>`).join('')}</div>`;
   };
 
   // ---------- PROFILE ----------
@@ -312,31 +324,34 @@
       <h2>Activity, last 12 weeks</h2>
       <div class="heatmap">${days.map(([d, x]) => `<i title="${d}: ${x} XP"${x ? ` style="background:color-mix(in srgb, var(--accent) ${Math.min(100, 30 + x / 3)}%, var(--raised))"` : ''}></i>`).join('')}</div>
       <h2>Badges <small>${got.length} of ${CSA.BADGES.length}</small></h2>
-      <div class="list">${got.concat(left).map((b) => `<div class="list-row${st.badges[b.id] ? '' : ' off'}"><span class="lr-main"><b>${esc(b.name)}</b><span>${esc(b.desc)}</span></span><span class="lr-meta">${st.badges[b.id] ? `${I('check')}${esc(st.badges[b.id])}` : ''}</span></div>`).join('')}</div>
+      <div class="badges">${got.concat(left).map((b) => `<div class="badge${st.badges[b.id] ? '' : ' off'}">${CSA.cap(b.icon, CSA.BADGES.indexOf(b), 'round')}<b>${esc(b.name)}</b><small>${esc(b.desc)}</small></div>`).join('')}</div>
       <h2>Your name</h2><input type="text" id="pname" aria-label="Your name" placeholder="Stays on this device" value="${esc(st.name)}" maxlength="40">`;
     $('#pname', main).addEventListener('change', (e) => { const s = CSA.state(); s.name = e.target.value.trim().slice(0, 40); CSA.save(); CSA.emit('state'); CSA.toast('Name saved', 'good'); });
   };
 
   // ---------- SETTINGS ----------
-  CSA.THEMES = [['dark', 'Dark'], ['dim', 'Dim'], ['light', 'Light'], ['paper', 'Paper'], ['contrast', 'High contrast']];
-  CSA.ACCENTS = [['blue', 'Blue'], ['teal', 'Teal'], ['violet', 'Violet'], ['amber', 'Amber'], ['grey', 'Grey']];
+  CSA.THEMES = [['light', 'Light'], ['dark', 'Dark'], ['paper', 'Paper'], ['contrast', 'High contrast']];
+  CSA.ACCENTS = [['pine', 'Pine'], ['harbour', 'Harbour'], ['plum', 'Plum'], ['clay', 'Clay'], ['graphite', 'Graphite']];
   CSA.applySettings = () => {
     const s = CSA.settings; const h = document.documentElement;
     h.setAttribute('data-theme', s.theme); h.setAttribute('data-accent', s.accentName); h.setAttribute('data-font', s.font); h.style.fontSize = s.size + 'px';
     if (s.motion === 'reduce') h.setAttribute('data-motion', 'reduce'); else if (s.motion === 'full') h.setAttribute('data-motion', 'full'); else h.removeAttribute('data-motion');
-    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = getComputedStyle(h).getPropertyValue('--bg').trim() || '#0c0c0e';
+    const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.content = getComputedStyle(h).getPropertyValue('--hero').trim() || '#173a30';
     CSA.saveSettings(); CSA.emit('theme');
   };
   CSA.pages.settings = function (main) {
     const s = CSA.settings;
     const pick = (id, opts, val) => `<select id="${id}">${opts.map(([v, n]) => `<option value="${v}" ${val === v ? 'selected' : ''}>${n}</option>`).join('')}</select>`;
+    const swatch = (id, opts, val) => `<div class="swatches" id="${id}" role="radiogroup" aria-label="${id === 'theme' ? 'Theme' : 'Colour scheme'}">${opts.map(([v, n]) => `<label class="swatch" data-${id}="${v}"${id === 'accent' ? ` data-theme="${s.theme}"` : ` data-accent="${s.accentName}"`}><input type="radio" name="${id}" value="${v}" ${val === v ? 'checked' : ''}><span class="sw-art" aria-hidden="true"><i></i><i></i><i></i></span>${n}</label>`).join('')}</div>`;
     const row = (id, label, hint, control) => `<div class="set-row"><div><label for="${id}">${label}</label>${hint ? `<p>${hint}</p>` : ''}</div>${control}</div>`;
     main.innerHTML = pageHead('Settings', 'Saved on this device.') + `
-      <h2>Appearance</h2>
+      <h2>Theme</h2>
+      ${swatch('theme', CSA.THEMES, s.theme)}
+      <h2>Colour scheme</h2>
+      ${swatch('accent', CSA.ACCENTS, s.accentName)}
+      <h2>Reading and sound</h2>
       <div class="settings">
-        ${row('theme', 'Theme', '', pick('theme', CSA.THEMES, s.theme))}
-        ${row('accent', 'Accent colour', 'Used for links and buttons.', pick('accent', CSA.ACCENTS, s.accentName))}
-        ${row('font', 'Font', '', pick('font', [['default', 'Geist (default)'], ['readable', 'Atkinson Hyperlegible, easier to read'], ['system', 'System font'], ['mono', 'Monospace']], s.font))}
+        ${row('font', 'Font', '', pick('font', [['default', 'Figtree (default)'], ['readable', 'Atkinson Hyperlegible, easier to read'], ['system', 'System font'], ['mono', 'Monospace']], s.font))}
         ${row('sz', 'Text size', `<span id="szv">${s.size}px</span>`, `<input type="range" id="sz" min="14" max="20" value="${s.size}">`)}
         ${row('motion', 'Motion', '', pick('motion', [['auto', 'Follow my device'], ['full', 'Full'], ['reduce', 'Reduced']], s.motion))}
         ${row('snd', 'Sounds', 'A short tone for right and wrong answers.', `<input type="checkbox" id="snd" ${s.sound ? 'checked' : ''}>`)}
@@ -344,8 +359,8 @@
       <h2>Your data</h2>
       <p class="muted">Progress is stored only in this browser. Export it to move to another device.</p>
       <div class="row"><button class="btn btn-ghost" id="exp">Export progress</button><button class="btn btn-ghost" id="impb">Import progress</button><input type="file" id="imp" accept="application/json" hidden><span class="spacer"></span><button class="btn btn-danger" id="rst">Delete all progress</button></div>`;
-    $('#theme', main).addEventListener('change', (e) => { s.theme = e.target.value; CSA.applySettings(); });
-    $('#accent', main).addEventListener('change', (e) => { s.accentName = e.target.value; CSA.applySettings(); });
+    $('#theme', main).addEventListener('change', (e) => { s.theme = e.target.value; CSA.applySettings(); $$('#accent .swatch', main).forEach((x) => x.setAttribute('data-theme', s.theme)); });
+    $('#accent', main).addEventListener('change', (e) => { s.accentName = e.target.value; CSA.applySettings(); $$('#theme .swatch', main).forEach((x) => x.setAttribute('data-accent', s.accentName)); });
     $('#font', main).addEventListener('change', (e) => { s.font = e.target.value; CSA.applySettings(); });
     $('#impb', main).addEventListener('click', () => $('#imp', main).click());
     $('#sz', main).addEventListener('input', (e) => { s.size = +e.target.value; $('#szv', main).textContent = s.size + 'px'; CSA.applySettings(); });

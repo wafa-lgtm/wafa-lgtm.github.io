@@ -682,7 +682,7 @@ udp   UNCONN 127.0.0.53:53       users:(("systemd-resolve",pid=420))`; },
     const renderMissions = () => {
       const done = CSA.state().terminal.missions || {}; const cur = MISSIONS.find((m) => !done[m.id]);
       const ml = $('#mission-list', main); if (!ml) return;
-      ml.innerHTML = MISSIONS.map((m, i) => `<div class="mission ${done[m.id] ? 'done' : ''} ${cur === m ? 'cur' : ''}"><b>${done[m.id] ? I('check') : ''}${i + 1}. ${esc(m.title)}</b>${cur === m ? `<span>${esc(m.task)}</span>` : ''}</div>`).join('');
+      ml.innerHTML = MISSIONS.map((m, i) => `<div class="mission ${done[m.id] ? 'done' : ''} ${cur === m ? 'cur' : ''}"><i>${done[m.id] ? I('check') : i + 1}</i><b>${esc(m.title)}</b>${cur === m ? `<span>${esc(m.task)}</span>` : ''}</div>`).join('');
     };
     renderMissions(); CSA.on('missions', renderMissions);
     let busy = false;

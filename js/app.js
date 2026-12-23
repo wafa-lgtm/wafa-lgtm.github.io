@@ -137,7 +137,7 @@
   // ---------- first-run agreement ----------
   function agreement() {
     const st = CSA.state(); if (st.agreed) return;
-    const md = CSA.modal(`<h2>Before you start</h2>
+    const md = CSA.modal(`<div class="modal-keys" aria-hidden="true">${CSA.keyArt({ icon: 'shield', part: 0, cuts: 3, total: 4 })}${CSA.keyArt({ icon: 'network', part: 1, cuts: 4, total: 5 })}${CSA.keyArt({ icon: 'crosshair', part: 3, cuts: 2, total: 5 })}</div><h2>Before you start</h2>
       <p>This course explains how attacks work so that you can defend against them. Only test systems you <b>own</b> or have <b>written permission</b> to test. Unauthorised hacking is illegal, and we are not responsible for any unethical use of this material.</p>
       <label class="field-label" for="agree-name">First name (optional)</label>
       <input type="text" id="agree-name" maxlength="40" autocomplete="given-name">

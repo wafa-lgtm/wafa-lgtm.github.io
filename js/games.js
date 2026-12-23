@@ -361,14 +361,14 @@
   CSA.renderGames = function (main) {
     const st = CSA.state();
     main.innerHTML = CSA.pageHead('Games', 'Short exercises that turn lessons into reflexes. Your best score is saved.')
-      + `<div class="list">${GAMES.map((g) => `<a class="list-row" href="#/game/${g.id}"><span class="lr-main"><b>${esc(g.name)}</b><span>${esc(g.desc)}</span></span><span class="lr-meta">${st.games[g.id] ? `Best ${st.games[g.id].best}%` : ''}</span></a>`).join('')}</div>`;
+      + `<div class="tiles">${GAMES.map((g) => `<a class="tile tall" href="#/game/${g.id}">${CSA.sceneArt(g.id)}<span><b>${esc(g.name)}</b><small>${esc(g.desc)}</small>${st.games[g.id] ? `<em>Best ${st.games[g.id].best}%</em>` : ''}</span></a>`).join('')}</div>`;
   };
 
   CSA.renderGame = function (main, id) {
     const g = GAMES.find((x) => x.id === id);
     if (!g) { main.innerHTML = '<div class="card">Game not found. <a href="#/games">Back to games</a></div>'; return; }
     const m = g.module && CSA.moduleById(g.module);
-    main.innerHTML = `<div class="game-shell"><nav class="crumbs"><a href="#/games">Games</a>${I('chevron-right')}<span>${esc(g.name)}</span></nav>
+    main.innerHTML = `<div class="game-shell"><nav class="crumbs"><a href="#/games">Games</a><span>${esc(g.name)}</span></nav>
       <h1>${esc(g.name)}</h1><div class="game-hud"><span id="h1"></span><span id="h2"></span><span class="spacer"></span>${m ? `<a href="#/m/${m.id}">Related module: ${esc(m.title)}</a>` : ''}</div>
       <div class="game-stage" id="stage"></div></div>`;
     const stage = $('#stage', main);
