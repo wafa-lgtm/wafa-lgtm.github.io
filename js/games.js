@@ -27,7 +27,6 @@
     g.plays++; g.best = Math.max(g.best, pct); g.last = CSA.today(); st.games[id] = g; CSA.save();
     const xp = Math.max(5, Math.round(pct / 5));
     CSA.addXP(xp, 'Game');
-    if (pct >= 80) CSA.confetti();
     CSA.checkBadges();
     return { pct, newBest };
   }
@@ -361,16 +360,16 @@
 
   CSA.renderGames = function (main) {
     const st = CSA.state();
-    main.innerHTML = CSA.pageHead('gamepad-2', 'Play to learn', 'Games and labs', 'Short, replayable games that turn lessons into reflexes. Every game gives XP, and your best score is saved.') + `
-      <div class="grid grid-3 stagger">${GAMES.map((g) => `<a class="game-card" href="#/game/${g.id}" style="--gc:${g.color}">${CSA.tile(g.icon, g.color, 'tile-lg')}<h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p>${st.games[g.id] ? `<span class="best">${I('trophy')}Best ${st.games[g.id].best}% · played ${st.games[g.id].plays}×</span>` : '<span class="best" style="color:var(--muted)">Not played yet</span>'}</a>`).join('')}</div>`;
+    main.innerHTML = CSA.pageHead('Games', 'Short exercises that turn lessons into reflexes. Your best score is saved.')
+      + `<div class="list">${GAMES.map((g) => `<a class="list-row" href="#/game/${g.id}"><span class="lr-main"><b>${esc(g.name)}</b><span>${esc(g.desc)}</span></span><span class="lr-meta">${st.games[g.id] ? `Best ${st.games[g.id].best}%` : ''}</span></a>`).join('')}</div>`;
   };
 
   CSA.renderGame = function (main, id) {
     const g = GAMES.find((x) => x.id === id);
     if (!g) { main.innerHTML = '<div class="card">Game not found. <a href="#/games">Back to games</a></div>'; return; }
     const m = g.module && CSA.moduleById(g.module);
-    main.innerHTML = `<div class="game-shell fade-in"><nav class="crumbs"><a href="#/games">Games</a>${I('chevron-right')}<span>${esc(g.name)}</span></nav>
-      <div class="game-title">${CSA.tile(g.icon, g.color, 'tile-lg')}<h1>${esc(g.name)}</h1></div><div class="game-hud"><span class="chip accent" id="h1"></span><span class="chip" id="h2"></span><span class="spacer"></span>${m ? `<a class="btn-mini" href="#/m/${m.id}">${I('book-open')}Lesson: ${esc(m.title)}</a>` : ''}</div>
+    main.innerHTML = `<div class="game-shell"><nav class="crumbs"><a href="#/games">Games</a>${I('chevron-right')}<span>${esc(g.name)}</span></nav>
+      <h1>${esc(g.name)}</h1><div class="game-hud"><span id="h1"></span><span id="h2"></span><span class="spacer"></span>${m ? `<a href="#/m/${m.id}">Related module: ${esc(m.title)}</a>` : ''}</div>
       <div class="game-stage" id="stage"></div></div>`;
     const stage = $('#stage', main);
     const hud = (a, b) => { const h1 = $('#h1', main); const h2 = $('#h2', main); if (h1) h1.innerHTML = a; if (h2) h2.innerHTML = b; };

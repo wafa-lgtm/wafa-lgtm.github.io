@@ -149,8 +149,8 @@
   CSA.renderTools = function (main, sub) {
     const tab = TABS.some((t) => t[0] === sub) ? sub : 'gen';
     main.innerHTML = `
-      ${CSA.pageHead('toolbox', 'Security toolbox', 'Security tools', 'Real tools you can use every day. Everything runs <b>only on your device</b>: nothing you type is sent anywhere.')}
-      <div class="tool-tabs" role="tablist">${TABS.map(([id, n, ic]) => `<button role="tab" data-tab="${id}" class="${id === tab ? 'on' : ''}">${I(ic)}${n}</button>`).join('')}</div>
+      ${CSA.pageHead('Security tools', 'Everything runs on your device. Nothing you type is sent anywhere.')}
+      <div class="tool-tabs" role="tablist">${TABS.map(([id, n]) => `<button role="tab" data-tab="${id}" class="${id === tab ? 'on' : ''}">${n}</button>`).join('')}</div>
       <div id="tool-body" class="fade-in"></div>`;
     $$('.tool-tabs button', main).forEach((b) => b.addEventListener('click', () => { location.hash = '#/tools/' + b.dataset.tab; }));
     const body = $('#tool-body', main);
@@ -163,7 +163,7 @@
       <div class="grid grid-2">
         <div class="card">
           <div class="tabs" style="margin-bottom:14px"><button data-mode="chars">Random characters</button><button data-mode="words">Passphrase</button></div>
-          <div class="pw-out"><code id="pw">…</code><button class="btn-mini" id="regen" title="New password">↻</button><button class="btn-mini" id="cp">⧉ Copy</button></div>
+          <div class="pw-out"><code id="pw">…</code><button class="btn-mini" id="regen" title="New password" aria-label="New password">${I('refresh-cw')}</button><button class="btn-mini" id="cp">Copy</button></div>
           <div class="meter"><i id="meter"></i></div>
           <div class="row small"><b id="bits"></b><span class="muted" id="crack"></span></div>
           <div id="opts" style="margin-top:16px"></div>
@@ -334,7 +334,7 @@
         <div class="perm-grid"><span></span><b class="center">Read (4)</b><b class="center">Write (2)</b><b class="center">Execute (1)</b>
         ${['Owner', 'Group', 'Others'].map((w, i) => `<b>${w}</b>${[4, 2, 1].map((v) => `<label><input type="checkbox" data-w="${i}" data-v="${v}"></label>`).join('')}`).join('')}</div>
         <div class="row" style="margin-top:16px"><input type="text" id="oct" maxlength="3" style="width:110px;font-family:var(--font-mono);font-size:1.4rem;text-align:center"><code id="sym" style="font-size:1.2rem"></code></div>
-        <div class="pw-out" style="margin-top:12px"><code id="cmd"></code><button class="btn-mini" id="cpc">⧉ Copy</button></div>
+        <div class="pw-out" style="margin-top:12px"><code id="cmd"></code><button class="btn-mini" id="cpc">Copy</button></div>
         <div class="row" style="margin-top:10px">${['755', '644', '600', '700', '777'].map((x) => `<button class="btn-mini" data-p="${x}">${x}</button>`).join('')}</div>
       </div><div class="card" id="pexp"></div></div>`;
     const boxes = $$('input[type=checkbox]', el);

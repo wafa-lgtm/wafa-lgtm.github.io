@@ -119,21 +119,21 @@
     if (pending) codes[lang] = pending.code;
 
     main.innerHTML = `
-      ${CSA.pageHead('code-xml', 'Learn by doing', 'Code playground', 'Write and run real <b>Python</b> and <b>JavaScript</b> in your browser. Code runs in an isolated sandbox with a time limit, so nothing can freeze the page.')}
+      ${CSA.pageHead('Code playground', 'Write and run real Python and JavaScript in your browser. Code runs in a sandbox with a time limit.')}
       <div class="pg-toolbar">
         <div class="tabs" id="pg-tabs"><button data-l="python">Python</button><button data-l="javascript">JavaScript</button></div>
         <select id="pg-ex" style="width:auto;max-width:240px" aria-label="Examples"></select>
         <span class="spacer"></span>
-        <button class="btn btn-ghost" id="pg-copy" title="Copy code">${I('copy')}Copy</button>
-        <button class="btn btn-ghost" id="pg-stop" disabled>${I('square')}Stop</button>
-        <button class="btn btn-primary" id="pg-run">${I('play')}Run <kbd class="kbd-on-accent">Ctrl+Enter</kbd></button>
+        <button class="btn btn-ghost" id="pg-copy" title="Copy code">Copy</button>
+        <button class="btn btn-ghost" id="pg-stop" disabled>Stop</button>
+        <button class="btn btn-primary" id="pg-run">Run <kbd class="kbd-on-accent">Ctrl+Enter</kbd></button>
       </div>
       <div class="pg-layout">
         <div><div class="editor"><div class="gutter" id="pg-gutter">1</div><textarea id="pg-code" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Code editor"></textarea></div>
           <details class="stdin-box" style="margin-top:10px"><summary class="small muted" style="cursor:pointer">Input for <code>input()</code> (one line per call)</summary><textarea id="pg-stdin" rows="3" placeholder="Type input lines here" style="margin-top:8px"></textarea></details></div>
-        <div class="console"><div class="console-head">${I('panel-bottom')}<span>Output</span><span class="spacer"></span><span id="pg-status"></span><button class="btn-mini" id="pg-clear">${I('eraser')}Clear</button></div><div class="console-out" id="pg-out"></div></div>
+        <div class="console"><div class="console-head"><span>Output</span><span class="spacer"></span><span id="pg-status"></span><button class="btn-mini" id="pg-clear">Clear</button></div><div class="console-out" id="pg-out"></div></div>
       </div>
-      <div class="callout callout-info"><div class="callout-title"><span class="callout-icon">${I('info')}</span>Sandbox notes</div><div class="callout-body"><p>The sandbox has no network or file access (that's a security feature!). Network tools like port scanners must run on your own machine. Python loads from this site, or from the jsDelivr CDN if the local copy isn't reachable (for example when the page is opened as a local file).</p></div></div>`;
+      <p class="small muted">The sandbox has no network or file access, so network tools such as port scanners must run on your own machine.</p>`;
 
     const ta = $('#pg-code', main); const gutter = $('#pg-gutter', main); const out = $('#pg-out', main);
     const runBtn = $('#pg-run', main); const stopBtn = $('#pg-stop', main); const status = $('#pg-status', main);

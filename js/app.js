@@ -1,4 +1,4 @@
-/* App shell: router, navigation, search, background animation, first-run oath, offline support. */
+/* App shell: router, navigation, search, first-run agreement, offline support. */
 (function () {
   'use strict';
   const CSA = window.CSA;
@@ -32,6 +32,8 @@
     [/^\/legal$/, 'legal', () => CSA.pages.legal(main)],
   ];
 
+  let current = '';
+
   function route() {
     runLeave();
     const path = decodeURIComponent((location.hash || '#/').slice(1).split('?')[0]);
@@ -42,7 +44,7 @@
       if (found) { found[1](found[2]); setActive(found[0]); } else { CSA.notFound(main); setActive(''); }
     } catch (e) {
       console.error(e);
-      main.innerHTML = `<div class="card fade-in" style="max-width:620px;margin:40px auto"><div class="empty-ic bad">${I('triangle-alert')}</div><h2>Something went wrong on this page</h2>
+      main.innerHTML = `<div class="empty"><h2>Something went wrong on this page</h2>
         <p class="muted">The rest of the academy still works. You can go home, or reset this page's saved data if the problem continues.</p>
         <pre class="sql-view">${esc(e && e.message)}</pre><div class="row"><a class="btn btn-primary" href="#/">Go home</a><button class="btn btn-ghost" onclick="location.reload()">Reload</button></div></div>`;
     }
@@ -53,14 +55,9 @@
     document.title = (h1 ? h1.textContent.replace(/^[^\w]+/, '').trim() : titles[found && found[0]] || 'Teach Me') + ' · Teach Me Cybersecurity';
   }
   CSA.rerender = route;
-  function setActive(name) { $$('[data-route]').forEach((a) => a.classList.toggle('active', a.dataset.route === name)); }
-
-  // ---------- player card & stats ----------
-  function renderPlayer() {
-    const st = CSA.state(); const lv = CSA.levelFor(st.xp);
-    $('#player-card').innerHTML = `<div class="player-row">${CSA.avatarHTML(st.avatar)}<div><div class="player-name">${esc(st.name || 'Cyber Learner')}</div><div class="player-level">Lv ${lv.level} · ${esc(lv.rank)}</div></div></div>
-      <div class="xpbar"><i style="width:${Math.round(lv.progress * 100)}%"></i></div><div class="player-meta"><span>${st.xp.toLocaleString()} XP</span><span class="streak">${I('flame')}${st.streak} day${st.streak === 1 ? '' : 's'}</span></div>`;
-    $('#topbar-stats').innerHTML = `<span class="stat-pill fire" title="Day streak">${I('flame')}${st.streak}</span><span class="stat-pill" title="Experience points">${I('star')}${st.xp.toLocaleString()} XP</span><span class="stat-pill" title="Level">${I('medal')}Level ${lv.level}</span>`;
+  function setActive(name) {
+    current = name;
+    $$('[data-route]').forEach((a) => { const on = a.dataset.route === name; a.classList.toggle('active', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
     const due = CSA.srs.due().length; const badge = $('#due-badge');
     badge.hidden = !due; badge.textContent = due > 99 ? '99+' : due;
   }
@@ -85,7 +82,7 @@
     (CSA.GAMES || []).forEach((g) => index.push({ t: g.name, s: g.desc, h: '#/game/' + g.id, i: g.icon, k: 'Game' }));
     [['Password generator', 'gen'], ['Password strength checker', 'check'], ['Hash generator (SHA-256)', 'hash'], ['Base64 / hex / URL encoder', 'codec'], ['Subnet calculator', 'subnet'], ['JWT decoder', 'jwt'], ['chmod permission calculator', 'perm']]
       .forEach(([t, id]) => index.push({ t, s: 'Security tool', h: '#/tools/' + id, i: 'toolbox', k: 'Tool' }));
-    [['Lab Terminal', '#/lab', 'square-terminal'], ['Code Playground', '#/playground', 'code-xml'], ['Certifications', '#/certs', 'graduation-cap'], ['Free resources', '#/resources', 'library'], ['Themes and appearance', '#/settings', 'palette']]
+    [['Lab Terminal', '#/lab', 'square-terminal'], ['Code Playground', '#/playground', 'code-xml'], ['Certifications', '#/certs', 'graduation-cap'], ['Free resources', '#/resources', 'library'], ['Settings and themes', '#/settings', 'palette']]
       .forEach(([t, h, i]) => index.push({ t, s: 'Page', h, i, k: 'Page' }));
   }
   function hideSearch() { sRes.hidden = true; sel = -1; }
@@ -109,7 +106,7 @@
     scored.sort((a, b) => b[0] - a[0]);
     const top = scored.slice(0, 12).map((x) => x[1]);
     const hl = (s) => { let e = esc(s); words.forEach((w) => { if (w.length > 1) e = e.replace(new RegExp('(' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), '<mark>$1</mark>'); }); return e; };
-    sRes.innerHTML = top.length ? top.map((it, i) => `<a href="${it.h}" class="${i === sel ? 'sel' : ''}"><span class="sr-ic">${I(it.i)}</span><span class="sr-t">${hl(it.t)}<small>${it.k} · ${hl((it.s || '').slice(0, 90))}</small></span></a>`).join('') : '<div class="muted small" style="padding:10px">No results. Try "nmap", "XSS", "chmod" or "phishing".</div>';
+    sRes.innerHTML = top.length ? top.map((it, i) => `<a href="${it.h}" class="${i === sel ? 'sel' : ''}"><span class="sr-t">${hl(it.t)}<small>${hl((it.s || '').slice(0, 90))}</small></span><span class="sr-k">${it.k}</span></a>`).join('') : '<div class="muted small" style="padding:10px">No results. Try "nmap", "XSS", "chmod" or "phishing".</div>';
     sRes.hidden = false;
     $$('a', sRes).forEach((a) => a.addEventListener('click', () => { sInput.value = ''; hideSearch(); }));
   }
@@ -127,31 +124,32 @@
   });
   document.addEventListener('click', (e) => { if (!e.target.closest('.search')) hideSearch(); });
   document.addEventListener('keydown', (e) => {
-    if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); sInput.focus(); }
+    if ((e.key === 'k' && (e.ctrlKey || e.metaKey)) || (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) { e.preventDefault(); sInput.focus(); }
   });
 
-  // ---------- quick theme cycle ----------
+  // ---------- dark / light switch ----------
   $('#theme-quick').addEventListener('click', () => {
-    const ids = CSA.THEMES.map((t) => t[0]); const i = ids.indexOf(CSA.settings.theme);
-    CSA.settings.theme = ids[(i + 1) % ids.length]; CSA.settings.accent = ''; CSA.applySettings();
-    CSA.toast('Theme: ' + CSA.THEMES[(i + 1) % ids.length][1], '', 'palette');
+    const isLight = CSA.settings.theme === 'light' || CSA.settings.theme === 'paper';
+    CSA.settings.theme = isLight ? 'dark' : 'light'; CSA.applySettings();
+    if (current === 'settings') route();
   });
 
-  // ---------- first-run oath / disclaimer ----------
-  function oath() {
+  // ---------- first-run agreement ----------
+  function agreement() {
     const st = CSA.state(); if (st.agreed) return;
-    const md = CSA.modal(`<div class="modal-hero">${I('shield-check')}</div><h2>Welcome to Teach Me Cybersecurity</h2>
-      <p>This academy teaches how attacks work <b>so you can defend against them</b> and practise ethical hacking legally.</p>
-      <div class="callout callout-legal"><div class="callout-title"><span class="callout-icon">${I('scale')}</span>Educational content only</div><div class="callout-body">
-        <p>Only test systems you <b>own</b> or have <b>written permission</b> to test. Unauthorized hacking is illegal. The creators are <b>not responsible</b> for any unethical or illegal use of this material.</p></div></div>
-      <label class="inline" style="margin:8px 0 16px"><input type="checkbox" id="agree-cb"> I agree to use what I learn ethically and legally.</label>
-      <div class="row"><input type="text" id="agree-name" placeholder="Your first name (optional)" maxlength="40" style="flex:1;min-width:160px"><button class="btn btn-primary" id="agree-btn" disabled>Start learning${I('arrow-right')}</button></div>
-      <p class="small muted" style="margin-bottom:0">Your progress is saved only in this browser. <a href="#/legal" data-close>Read the full disclaimer</a></p>`, { locked: true });
+    const md = CSA.modal(`<h2>Before you start</h2>
+      <p>This course explains how attacks work so that you can defend against them. Only test systems you <b>own</b> or have <b>written permission</b> to test. Unauthorised hacking is illegal, and we are not responsible for any unethical use of this material.</p>
+      <label class="field-label" for="agree-name">First name (optional)</label>
+      <input type="text" id="agree-name" maxlength="40" autocomplete="given-name">
+      <label class="inline agree-line"><input type="checkbox" id="agree-cb"> <span>I will use what I learn ethically and legally.</span></label>
+      <button class="btn btn-primary" id="agree-btn" disabled>Start the course</button>
+      <p class="small muted">Your progress is saved in this browser only.</p>`, { locked: true });
     const cb = $('#agree-cb', md.el); const btn = $('#agree-btn', md.el);
     cb.addEventListener('change', () => { btn.disabled = !cb.checked; });
     btn.addEventListener('click', () => {
-      const s = CSA.state(); s.agreed = true; s.name = $('#agree-name', md.el).value.trim().slice(0, 40); CSA.save(); md.close();
-      CSA.addXP(20, 'Took the hacker\'s oath'); CSA.confetti(); renderPlayer(); route();
+      const s = CSA.state(); s.agreed = true; s.name = $('#agree-name', md.el).value.trim().slice(0, 40);
+      s.badges.agree = CSA.today(); CSA.save(); md.close(); // recorded quietly: nothing should cover the first screen
+      CSA.addXP(20); route();
     });
   }
 
@@ -164,11 +162,9 @@
   CSA.paintIcons(document);
   CSA.applySettings();
   CSA.touchDay();
-  CSA.on('state', renderPlayer);
-  CSA.on('missions', renderPlayer);
+  CSA.on('state', () => setActive(current));
   addEventListener('hashchange', route);
-  renderPlayer();
   route();
   CSA.checkBadges();
-  setTimeout(oath, 300);
+  agreement();
 })();

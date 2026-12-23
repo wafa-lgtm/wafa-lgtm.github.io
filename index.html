@@ -1,28 +1,29 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="midnight">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Teach Me Cybersecurity — Interactive Academy for Beginners</title>
   <meta name="description" content="Learn cybersecurity from zero: interactive lessons, quizzes, flashcards, games, a Linux terminal simulator and a code playground. Educational use only.">
-  <meta name="theme-color" content="#0a0f1c">
+  <meta name="theme-color" content="#0c0c0e">
   <meta property="og:title" content="Teach Me Cybersecurity">
   <meta property="og:description" content="An interactive cybersecurity academy for beginners: 19 modules, labs, games and certification guidance.">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
-  <link rel="preload" href="assets/fonts/inter-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="preload" href="assets/fonts/manrope-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/geist-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css">
   <script>
     // Apply saved theme before first paint (no flash).
     try {
-      var s = JSON.parse(localStorage.getItem('csa:settings') || '{}');
-      if (s.theme) document.documentElement.setAttribute('data-theme', s.theme);
-      if (s.font) document.documentElement.setAttribute('data-font', s.font);
-      if (s.size) document.documentElement.style.fontSize = s.size + 'px';
-      if (s.motion === 'reduce') document.documentElement.setAttribute('data-motion', 'reduce');
-      if (s.accent) document.documentElement.style.setProperty('--accent', s.accent);
+      var s = JSON.parse(localStorage.getItem('csa:settings') || '{}'), h = document.documentElement;
+      // Older saves may hold a theme that no longer exists.
+      var t = { dark: 1, dim: 1, light: 1, paper: 1, contrast: 1 }[s.theme] ? s.theme : 'dark';
+      h.setAttribute('data-theme', t);
+      if (s.accentName) h.setAttribute('data-accent', s.accentName);
+      if (s.font) h.setAttribute('data-font', s.font);
+      if (s.size) h.style.fontSize = s.size + 'px';
+      if (s.motion === 'reduce') h.setAttribute('data-motion', 'reduce');
     } catch (e) {}
   </script>
 </head>
@@ -32,14 +33,9 @@
   <div class="app">
     <aside class="sidebar" id="sidebar" aria-label="Main navigation">
       <a class="brand" href="#/">
-        <span class="brand-logo" aria-hidden="true">
-          <svg viewBox="0 0 40 40"><path d="M20 3 6 8.5v10.2C6 28 12 35 20 37.5 28 35 34 28 34 18.7V8.5L20 3z" fill="var(--accent)"/><path d="M20 3v34.5C28 35 34 28 34 18.7V8.5L20 3z" fill="#000" opacity=".22"/><path d="m14 20 4.2 4.2L26.5 15.8" fill="none" stroke="var(--on-accent)" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
-        </span>
-        <span class="brand-text"><b>Teach Me</b><small>Cybersecurity Academy</small></span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M5 1h14a4 4 0 0 1 4 4v14a4 4 0 0 1-4 4H5a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4Zm7 5a3.6 3.6 0 0 0-1.7 6.77L9.2 18h5.6l-1.1-5.23A3.6 3.6 0 0 0 12 6Z"/></svg>
+        <span>Teach Me Cybersecurity</span>
       </a>
-
-      <div class="player-card" id="player-card"></div>
-
       <nav class="nav" id="nav">
         <div class="nav-sep">Learn</div>
         <a href="#/" data-route="home"><i data-icon="house"></i>Home</a>
@@ -57,10 +53,9 @@
         <a href="#/science" data-route="science"><i data-icon="brain"></i>How you'll remember</a>
         <div class="nav-sep">You</div>
         <a href="#/profile" data-route="profile"><i data-icon="trophy"></i>Profile and badges</a>
-        <a href="#/settings" data-route="settings"><i data-icon="palette"></i>Appearance</a>
-        <a href="#/legal" data-route="legal"><i data-icon="scale"></i>Legal and disclaimer</a>
+        <a href="#/settings" data-route="settings"><i data-icon="palette"></i>Settings</a>
+        <a href="#/legal" data-route="legal"><i data-icon="scale"></i>Disclaimer</a>
       </nav>
-      <p class="sidebar-foot">Educational content only. Practise ethically and legally.</p>
     </aside>
 
     <div class="main-wrap">
@@ -72,10 +67,10 @@
           <kbd>/</kbd>
           <div class="search-results" id="search-results" hidden></div>
         </div>
-        <div class="topbar-stats" id="topbar-stats"></div>
-        <button class="icon-btn" id="theme-quick" aria-label="Change theme" title="Change theme"><i data-icon="sun-moon"></i></button>
+        <button class="icon-btn" id="theme-quick" aria-label="Switch between dark and light" title="Switch between dark and light"><i data-icon="sun-moon"></i></button>
       </header>
       <main id="main" tabindex="-1"></main>
+      <footer class="site-foot">Educational content only. Practise on systems you own or have written permission to test. <a href="#/legal">Disclaimer</a></footer>
     </div>
   </div>
 
@@ -90,7 +85,6 @@
   <div class="scrim" id="scrim" hidden></div>
   <div class="toasts" id="toasts" aria-live="polite"></div>
   <div class="modal-root" id="modal-root"></div>
-  <canvas id="confetti" aria-hidden="true"></canvas>
 
   <noscript><div class="noscript">This academy needs JavaScript to run. Please enable it.</div></noscript>
 

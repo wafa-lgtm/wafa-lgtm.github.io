@@ -10,7 +10,7 @@
   CSA.icon = (name, cls) => {
     let inner = ICONS[name];
     if (!inner) { console.error('[CSA] missing icon: ' + name); inner = ICONS.circle || ''; }
-    return `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+    return `<svg class="ic${cls ? ' ' + cls : ''}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
   };
   const I = CSA.icon;
   const paintIcons = (root) => {
@@ -23,18 +23,6 @@
       .observe(document.documentElement, { childList: true, subtree: true });
   }
   document.addEventListener('DOMContentLoaded', () => paintIcons(document));
-
-  // ---------- avatars (illustrated badges: an icon on a colour field) ----------
-  CSA.AVATARS = [
-    ['shield', 'shield-half', '#0ea5e9', '#6366f1'], ['key', 'key-round', '#f59e0b', '#ef4444'], ['print', 'fingerprint', '#10b981', '#0ea5e9'],
-    ['radar', 'radar', '#22c55e', '#14b8a6'], ['owl', 'eye', '#8b5cf6', '#ec4899'], ['bolt', 'zap', '#facc15', '#f97316'],
-    ['chip', 'cpu', '#06b6d4', '#3b82f6'], ['globe', 'earth', '#3b82f6', '#22d3ee'], ['lock', 'lock-keyhole', '#f43f5e', '#a855f7'],
-    ['bug', 'bug', '#84cc16', '#10b981'], ['rocket', 'rocket', '#fb7185', '#f59e0b'], ['brain', 'brain-circuit', '#a855f7', '#6366f1'],
-  ]; /* icons: shield-half key-round fingerprint radar eye zap cpu earth lock-keyhole bug rocket brain-circuit */
-  CSA.avatarHTML = (id, size) => {
-    const a = CSA.AVATARS.find((x) => x[0] === id) || CSA.AVATARS[0];
-    return `<span class="avatar" style="--a1:${a[2]};--a2:${a[3]}${size ? `;width:${size}px;height:${size}px;border-radius:${Math.round(size * 0.3)}px` : ''}">${I(a[1])}</span>`;
-  };
 
   // ---------- safe storage (falls back to memory if localStorage is blocked/full) ----------
   const mem = {};
@@ -82,14 +70,16 @@
 
   // ---------- state ----------
   const defaults = {
-    name: '', avatar: 'shield', xp: 0, completed: {}, quiz: {}, games: {}, badges: {}, streak: 0, lastDay: '',
+    name: '', xp: 0, completed: {}, quiz: {}, games: {}, badges: {}, streak: 0, lastDay: '',
     days: {}, cards: {}, last: null, terminal: { missions: {} }, notes: {}, steps: {}, agreed: false, createdAt: CSA.today(),
   };
   let state = Object.assign({}, defaults, store.get('state', {}));
-  if (!CSA.AVATARS.some((x) => x[0] === state.avatar)) state.avatar = 'shield'; // migrate older saves
   CSA.state = () => state;
   CSA.save = () => store.set('state', state);
-  CSA.settings = Object.assign({ theme: 'midnight', font: 'inter', size: 16, motion: 'auto', sound: false, accent: '' }, store.get('settings', {}));
+  CSA.settings = Object.assign({ theme: 'dark', accentName: 'blue', font: 'default', size: 16, motion: 'auto', sound: false }, store.get('settings', {}));
+  if (!['dark', 'dim', 'light', 'paper', 'contrast'].includes(CSA.settings.theme)) CSA.settings.theme = 'dark'; // migrate older saves
+  if (!['default', 'readable', 'system', 'mono'].includes(CSA.settings.font)) CSA.settings.font = 'default';
+  delete CSA.settings.accent;
   CSA.saveSettings = () => store.set('settings', CSA.settings);
 
   // ---------- levels ----------
@@ -114,16 +104,15 @@
   };
 
   // ---------- XP ----------
-  CSA.addXP = (n, reason) => {
+  CSA.addXP = (n) => { // points are recorded quietly and shown on the Progress page
     if (!n) return;
     const before = CSA.levelFor(state.xp).level;
     state.xp += n;
     const t = CSA.today(); state.days[t] = (state.days[t] || 0) + n;
     CSA.save();
-    CSA.toast(`+${n} XP${reason ? ' · ' + reason : ''}`, 'xp', 'star');
     const after = CSA.levelFor(state.xp);
     if (after.level > before) {
-      setTimeout(() => { CSA.confetti(); CSA.toast(`Level up! You're now level ${after.level}: ${after.rank}`, 'good', 'trophy'); }, 400);
+      setTimeout(() => CSA.toast(`Level ${after.level} reached: ${after.rank}`, 'good'), 400);
     }
     CSA.checkBadges();
     CSA.emit('state');
@@ -168,7 +157,7 @@
         let ok = false; try { ok = b.test(); } catch (e) {}
         if (ok) {
           state.badges[b.id] = CSA.today(); CSA.save();
-          setTimeout(() => CSA.toast(`Badge unlocked: ${b.name}`, 'good', b.icon), 700);
+          setTimeout(() => CSA.toast(`Badge earned: ${b.name}`, 'good'), 700);
         }
       }
     }
@@ -179,9 +168,9 @@
     const root = document.getElementById('toasts'); if (!root) return;
     const el = document.createElement('div');
     el.className = 'toast ' + (kind || '');
-    el.innerHTML = `<span class="toast-ic">${I(icon || (kind === 'bad' ? 'circle-alert' : kind === 'good' ? 'circle-check' : 'info'))}</span><span>${CSA.esc(msg)}</span>`;
+    el.innerHTML = `${I(icon || (kind === 'bad' ? 'circle-alert' : kind === 'good' ? 'circle-check' : 'info'))}<span>${CSA.esc(msg)}</span>`;
     root.appendChild(el);
-    while (root.children.length > 4) root.firstChild.remove();
+    while (root.children.length > 2) root.firstChild.remove();
     setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 350); }, 2800);
   };
 
@@ -197,29 +186,6 @@
     CSA.$$('[data-close]', back).forEach((b) => b.addEventListener('click', close));
     const first = back.querySelector('button, input, a'); if (first) setTimeout(() => first.focus(), 50);
     return { el: back, close };
-  };
-
-  // ---------- confetti ----------
-  CSA.confetti = () => {
-    if (document.documentElement.getAttribute('data-motion') === 'reduce') return;
-    const c = document.getElementById('confetti'); if (!c || !c.getContext) return;
-    const ctx = c.getContext('2d'); const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    c.width = innerWidth * dpr; c.height = innerHeight * dpr; ctx.scale(dpr, dpr);
-    const cs = getComputedStyle(document.documentElement);
-    const colors = [cs.getPropertyValue('--accent'), cs.getPropertyValue('--accent2'), cs.getPropertyValue('--good'), cs.getPropertyValue('--warn'), '#ffffff'].map((s) => s.trim() || '#22d3ee');
-    const parts = Array.from({ length: 140 }, () => ({
-      x: innerWidth / 2 + (Math.random() - 0.5) * 200, y: innerHeight * 0.35, vx: (Math.random() - 0.5) * 14, vy: -Math.random() * 14 - 4,
-      s: Math.random() * 7 + 4, r: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3, c: colors[(Math.random() * colors.length) | 0],
-    }));
-    let frames = 0;
-    (function tick() {
-      ctx.clearRect(0, 0, innerWidth, innerHeight);
-      for (const p of parts) {
-        p.vy += 0.35; p.vx *= 0.99; p.x += p.vx; p.y += p.vy; p.r += p.vr;
-        ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.r); ctx.fillStyle = p.c; ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); ctx.restore();
-      }
-      if (++frames < 160) requestAnimationFrame(tick); else ctx.clearRect(0, 0, innerWidth, innerHeight);
-    })();
   };
 
   // ---------- small sound effects (off by default) ----------

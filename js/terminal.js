@@ -645,7 +645,6 @@ udp   UNCONN 127.0.0.53:53       users:(("systemd-resolve",pid=420))`; },
     const st = CSA.state(); st.terminal.missions[m.id] = CSA.today(); CSA.save();
     this.print(`<span class="t-ok">Mission complete: ${esc(m.title)}! (+30 XP)</span>`);
     CSA.addXP(30, 'Terminal mission'); CSA.beep('good');
-    if (Object.keys(st.terminal.missions).length === MISSIONS.length) CSA.confetti();
   };
 
   P.complete_ = function (partial) {
@@ -663,17 +662,17 @@ udp   UNCONN 127.0.0.53:53       users:(("systemd-resolve",pid=420))`; },
 
   CSA.renderLab = function (main) {
     main.innerHTML = `
-      ${CSA.pageHead('square-terminal', 'Hands-on', 'Lab terminal', 'A safe, simulated Linux server. Practise commands, investigate an attack and complete missions. Nothing here touches a real system.')}
+      ${CSA.pageHead('Lab terminal', 'A simulated Linux server. Practise commands and complete the missions. Nothing here touches a real system.')}
       <div class="term-layout">
         <div class="terminal" id="terminal">
-          <div class="term-bar">${I('server')}<span>Simulated server · student@webserver</span><span class="spacer"></span><button class="btn-mini" id="t-clear">${I('eraser')}Clear</button></div>
+          <div class="term-bar"><span>student@webserver (simulated)</span><span class="spacer"></span><button class="btn-mini" id="t-clear">Clear</button></div>
           <div class="term-out" id="t-out" aria-live="polite"></div>
           <div class="term-in-row"><span id="t-prompt"></span><input id="t-in" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Terminal input"></div>
           <div class="term-keys">${['Tab', '↑', '↓', '|', '-', '/', '~', '.', '"', 'Ctrl+C'].map((k) => `<button data-k="${esc(k)}">${esc(k)}</button>`).join('')}</div>
         </div>
-        <aside><div class="card" style="padding:16px"><h3 class="card-title">${I('target')}Missions</h3><div id="mission-list"></div>
-          <button class="btn btn-ghost" id="t-hint" style="width:100%;margin-top:6px">${I('lightbulb')}Show a hint</button></div>
-          <div class="card small" style="margin-top:14px;padding:16px"><b class="card-title">${I('zap')}Quick commands</b><div class="try-cmds" style="margin-top:8px">${['help', 'missions', 'ls -la', 'cat notes.txt', 'grep "Failed" /var/log/auth.log', 'nmap 10.10.10.5', 'sudo ufw status'].map((c) => `<button class="try-cmd" data-cmd="${esc(c)}">${esc(c)}</button>`).join('')}</div></div></aside>
+        <aside><div><h2 class="side-title">Missions</h2><div id="mission-list"></div>
+          <button class="btn btn-ghost" id="t-hint" style="width:100%;margin-top:6px">Show a hint</button></div>
+          <div style="margin-top:28px"><h2 class="side-title">Try a command</h2><div class="try-cmds" style="margin-top:8px">${['help', 'missions', 'ls -la', 'cat notes.txt', 'grep "Failed" /var/log/auth.log', 'nmap 10.10.10.5', 'sudo ufw status'].map((c) => `<button class="try-cmd" data-cmd="${esc(c)}">${esc(c)}</button>`).join('')}</div></div></aside>
       </div>`;
     const out = $('#t-out', main); const input = $('#t-in', main); const promptEl = $('#t-prompt', main);
     const old = shell; shell = new Shell(out); if (old) { shell.fs = old.fs; shell.cwd = old.cwd; shell.user = old.user; shell.ufw = old.ufw; }
@@ -683,7 +682,7 @@ udp   UNCONN 127.0.0.53:53       users:(("systemd-resolve",pid=420))`; },
     const renderMissions = () => {
       const done = CSA.state().terminal.missions || {}; const cur = MISSIONS.find((m) => !done[m.id]);
       const ml = $('#mission-list', main); if (!ml) return;
-      ml.innerHTML = MISSIONS.map((m, i) => `<div class="mission ${done[m.id] ? 'done' : ''} ${cur === m ? 'cur' : ''}"><b>${I(done[m.id] ? 'circle-check' : cur === m ? 'target' : 'lock')}${i + 1}. ${esc(m.title)}</b>${esc(m.task)}</div>`).join('');
+      ml.innerHTML = MISSIONS.map((m, i) => `<div class="mission ${done[m.id] ? 'done' : ''} ${cur === m ? 'cur' : ''}"><b>${done[m.id] ? I('check') : ''}${i + 1}. ${esc(m.title)}</b>${cur === m ? `<span>${esc(m.task)}</span>` : ''}</div>`).join('');
     };
     renderMissions(); CSA.on('missions', renderMissions);
     let busy = false;
